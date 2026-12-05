@@ -26,7 +26,7 @@
 <nav class="navbar navbar-expand-lg sticky-top kc-nav">
     <div class="container">
 
-        <a class="navbar-brand" href="/">
+        <a class="navbar-brand" href="<?= e(url('/')) ?>">
             <img
                 class="kc-logo"
                 src="<?= e(legacy_asset('assets/img/logo.png')) ?>"
@@ -48,16 +48,16 @@
 
             <ul class="navbar-nav me-auto ms-lg-3">
                 <li class="nav-item">
-                    <a class="nav-link" href="/#featured">Featured</a>
+                    <a class="nav-link" href="<?= e(url('/')) ?>#featured">Featured</a>
                 </li>
 
                 <li class="nav-item">
-                    <a class="nav-link" href="/#branches">Branches</a>
+                    <a class="nav-link" href="<?= e(url('/')) ?>#branches">Branches</a>
                 </li>
             </ul>
 
             <div class="d-flex gap-2 align-items-center">
-                <a class="btn btn-primary btn-sm" href="/#branches">
+                <a class="btn btn-primary btn-sm" href="<?= e(url('/')) ?>#branches">
                     Order now
                 </a>
             </div>
