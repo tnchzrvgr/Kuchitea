@@ -34,7 +34,7 @@ function q(string $sql, array $p = []): PDOStatement {
     return $s;
 }
 function legacy_asset(string $path): string {
-    return '/' . ltrim($path, '/');
+    return asset(ltrim($path, '/'));
 }
 // Common helper functions
 // Laravel already provides e() globally; reuse it instead of redeclaring it.
