@@ -188,7 +188,9 @@
         var hist = new Array(256).fill(0);
 
         for (i = 0; i < n; i++) {
-            var g = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+            var g = (mode === "red")
+        ? d[i * 4]
+        : Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
             gray[i] = g;
             hist[g]++;
         }
@@ -340,8 +342,9 @@
                 // Pass 3: digits only, so 0/O, 1/I and 5/S are not confused in the ID number
                 scanProgress("Reading the ID number…", 74);
                 await worker.setParameters({ tessedit_pageseg_mode: "11", tessedit_char_whitelist: "0123456789-" });
-                var r3 = await worker.recognize(enhance(big, "gray"));
-                digits = r3.data.text || "";
+                var r3 = await worker.recognize(enhance(big, "red"));
+                var r4 = await worker.recognize(enhance(big, "gray"));
+                digits = (r3.data.text || "") + "\n" + (r4.data.text || "");
             } finally {
                 await worker.terminate();
             }
