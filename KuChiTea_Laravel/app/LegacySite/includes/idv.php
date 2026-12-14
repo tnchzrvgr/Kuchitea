@@ -148,6 +148,20 @@ function idv_ymd(int $y, int $m, int $d): ?string {
     return sprintf('%04d-%02d-%02d', $y, $m, $d);
 }
 
+// Repair a 4-digit year read by OCR (O/@ -> 0, B -> 8, and a 0 read as 6 or 8: 2606 / 2806 -> 2006).
+function idv_fix_year(string $y): ?int {
+    $y = strtr($y, ['O' => '0', '@' => '0', 'B' => '8']);
+    if (!ctype_digit($y) || strlen($y) !== 4) return null;
+    $tries = [$y];
+    for ($i = 1; $i < 4; $i++) {
+        if ($y[$i] === '6' || $y[$i] === '8') { $c = $y; $c[$i] = '0'; $tries[] = $c; }
+    }
+    foreach ($tries as $c) {
+        if ((int)$c >= 1900 && (int)$c <= 2100) return (int)$c;
+    }
+    return null;
+}
+
 // Every date found in one line of text, as Y-m-d.
 function idv_dates_in_line(string $line): array {
     $line = strtoupper($line);
@@ -165,15 +179,16 @@ function idv_dates_in_line(string $line): array {
             if ($d) $out[] = $d;
         }
     }
-    // MAY 17, 2001
-    if (preg_match_all('#\b([A-Z]{3,9})\.?\s*([0-9O@]{1,2}),?\s*((?:19|20)\d{2})\b#', $line, $m, PREG_SET_ORDER)) {
+    // MAY 17, 2001 (the browser OCR sometimes misreads the day or year: 03 -> 63, 2006 -> 2606, so repair them)
+    if (preg_match_all('#\b([A-Z]{3,9})\.?\s*([0-9O@]{1,2}),?\s*([0-9OB@]{4})\b#', $line, $m, PREG_SET_ORDER)) {
         foreach ($m as $x) {
             $mo = IDV_MONTHS[substr($x[1], 0, 3)] ?? 0;
+            $year = $mo ? idv_fix_year($x[3]) : null;
             $day = str_replace(['O', '@'], '0', $x[2]);
-            $d = $mo ? idv_ymd((int)$x[3], $mo, (int)$day) : null;
-            // OCR often reads a leading 0 as 6 or 8 (03 -> 63 / 83): try 0 + the second digit
-            if (!$d && $mo && strlen($day) === 2 && $day[0] > '3') {
-                $d = idv_ymd((int)$x[3], $mo, (int)('0' . $day[1]));
+            $d = $year ? idv_ymd($year, $mo, (int)$day) : null;
+            // a leading 0 is often read as 6 or 8 (03 -> 63 / 83): try 0 + the second digit
+            if (!$d && $year && strlen($day) === 2 && $day[0] > '3') {
+                $d = idv_ymd($year, $mo, (int)('0' . $day[1]));
             }
             if ($d) $out[] = $d;
         }
@@ -415,6 +430,42 @@ function idv_parse(string $text, string $type): array {
     ];
 }
 
+// OCR in the browser often reads only PART of the 16-digit number (first group clipped, last digits cut off).
+// Collect every long digit run from every reading, then (1) count full 16-digit readings and
+// (2) glue together two partial readings that overlap, e.g. 2068-4935-8695-79 + 68-4935-8695-7916.
+function idv_combine_number(array $readings): string {
+    $chains = [];
+    foreach ($readings as $r) {
+        $t = strtoupper((string)$r);
+        if (!preg_match_all('/[0-9OILSB|][0-9OILSB|)\]@~.\- \t]{6,30}/', $t, $m)) continue;
+        foreach ($m[0] as $run) {
+            $d = preg_replace('/\D/', '', strtr($run, ['O' => '0', 'I' => '1', 'L' => '1', '|' => '1', 'S' => '5', 'B' => '8']));
+            if (strlen($d) >= 8 && strlen($d) <= 16) $chains[] = $d;
+        }
+    }
+    $votes = [];
+    foreach ($chains as $d) {
+        if (strlen($d) === 16) $votes[$d] = ($votes[$d] ?? 0) + 2;
+    }
+    $parts = array_values(array_unique(array_filter($chains, fn($d) => strlen($d) < 16)));
+    foreach ($parts as $a) {
+        foreach ($parts as $b) {
+            if ($a === $b) continue;
+            for ($k = min(strlen($a), strlen($b)); $k >= 6; $k--) {
+                if (substr($a, -$k) === substr($b, 0, $k) && strlen($a) + strlen($b) - $k === 16) {
+                    $c = $a . substr($b, $k);
+                    $votes[$c] = ($votes[$c] ?? 0) + 1;
+                    break;
+                }
+            }
+        }
+    }
+    if (!$votes) return '';
+    arsort($votes);
+    $n = (string) array_key_first($votes);
+    return substr($n, 0, 4) . '-' . substr($n, 4, 4) . '-' . substr($n, 8, 4) . '-' . substr($n, 12, 4);
+}
+
 // Parse several OCR readings of the same ID and keep, field by field, the first value that was found.
 // $digits is the digits-only reading, which is the most reliable source for numeric ID numbers.
 function idv_parse_multi(array $texts, string $digits, string $type): array {
@@ -428,7 +479,7 @@ function idv_parse_multi(array $texts, string $digits, string $type): array {
     }
 
     if (($type === 'philsys' || $type === 'umid') && trim($digits) !== '') {
-        // Each OCR reading is separated by "=====". Keep the number that most readings agree on.
+        // Each digits reading is separated by "=====". Keep the number that most readings agree on.
         $votes = [];
         foreach (explode('=====', $digits) as $reading) {
             $c = idv_find_id_number($reading, $type);
@@ -437,7 +488,14 @@ function idv_parse_multi(array $texts, string $digits, string $type): array {
         if ($votes) {
             arsort($votes);
             $fields['id_number'] = (string) array_key_first($votes);
+        } elseif ($type === 'philsys') {
+            // no clean reading: glue together partial readings from all passes
+            $n = idv_combine_number(array_merge($texts, explode('=====', $digits)));
+            if ($n !== '') $fields['id_number'] = $n;
         }
+    } elseif ($type === 'philsys' && $fields['id_number'] === '') {
+        $n = idv_combine_number($texts);
+        if ($n !== '') $fields['id_number'] = $n;
     }
 
     $today = date('Y-m-d');
