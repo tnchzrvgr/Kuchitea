@@ -158,6 +158,16 @@ switch ($action) {
         $parsed = idv_parse_multi([$text, $text3, $text2], $digits, $type);
         $reason = '';
 
+        // TEMPORARY DEBUG: save what the browser read, only when something is missing. Delete this block when done.
+        if ($parsed['missing']) {
+            @file_put_contents(
+                storage_path('logs/idv-debug.log'),
+                '[' . date('Y-m-d H:i:s') . "] conf=$conf missing=" . implode(',', $parsed['missing'])
+                . "\n--- text (gray) ---\n$text\n--- text2 (bw) ---\n$text2\n--- text3 (red) ---\n$text3\n--- digits ---\n$digits\n=========\n\n",
+                FILE_APPEND
+            );
+        }
+
         if (mb_strlen(trim($text . $text2 . $text3)) < 20) {
             $reason = 'The ID could not be read (almost no text found). Please upload a clearer photo.';
         } elseif ($conf < IDV_MIN_OCR_CONF) {
