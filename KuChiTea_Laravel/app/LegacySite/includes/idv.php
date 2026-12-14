@@ -423,8 +423,16 @@ function idv_parse_multi(array $texts, string $digits, string $type): array {
     }
 
     if (($type === 'philsys' || $type === 'umid') && trim($digits) !== '') {
-        $n = idv_find_id_number($digits, $type);
-        if ($n !== '') $fields['id_number'] = $n;
+        // Each OCR reading is separated by "=====". Keep the number that most readings agree on.
+        $votes = [];
+        foreach (explode('=====', $digits) as $reading) {
+            $c = idv_find_id_number($reading, $type);
+            if ($c !== '') $votes[$c] = ($votes[$c] ?? 0) + 1;
+        }
+        if ($votes) {
+            arsort($votes);
+            $fields['id_number'] = (string) array_key_first($votes);
+        }
     }
 
     $today = date('Y-m-d');

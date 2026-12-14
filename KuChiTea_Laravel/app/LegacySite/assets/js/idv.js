@@ -174,6 +174,19 @@
         return c;
     }
 
+    // Simple 3x3 sharpen so thin digits stay separate.
+    function sharpen(src, w, h) {
+        var out = new Uint8ClampedArray(src.length);
+        out.set(src);
+        for (var y = 1; y < h - 1; y++) {
+            for (var x = 1; x < w - 1; x++) {
+                var p = y * w + x;
+                out[p] = 5 * src[p] - src[p - 1] - src[p + 1] - src[p - w] - src[p + w];
+            }
+        }
+        return out;
+    }
+
     // Grayscale + contrast stretch (mode "gray") or black/white with Otsu threshold (mode "bw").
     function enhance(canvas, mode) {
         var out = document.createElement("canvas");
@@ -188,7 +201,8 @@
         var hist = new Array(256).fill(0);
 
         for (i = 0; i < n; i++) {
-            var g = (mode === "red")
+            // "red"/"redsharp": use only the red channel. Blue ink (the PhilSys number) is dark there, but pale in normal grayscale.
+            var g = (mode === "red" || mode === "redsharp")
                 ? d[i * 4]
                 : Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
             gray[i] = g;
@@ -218,12 +232,15 @@
             }
         }
 
+        var vals = new Uint8ClampedArray(n);
         for (i = 0; i < n; i++) {
             var v = gray[i];
             if (mode === "bw") v = v > thr ? 255 : 0;
             else v = Math.max(0, Math.min(255, Math.round((v - lo) * 255 / (hi - lo))));
-            d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v;
+            vals[i] = v;
         }
+        if (mode === "redsharp") vals = sharpen(vals, out.width, out.height);
+        for (i = 0; i < n; i++) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = vals[i];
         ctx.putImageData(img, 0, 0);
         return out;
     }
@@ -342,9 +359,19 @@
                 // Pass 3: digits only, so 0/O, 1/I and 5/S are not confused in the ID number
                 scanProgress("Reading the ID number…", 74);
                 await worker.setParameters({ tessedit_pageseg_mode: "11", tessedit_char_whitelist: "0123456789-" });
-                var r3 = await worker.recognize(enhance(big, "red"));
-                var r4 = await worker.recognize(enhance(big, "gray"));
-                digits = (r3.data.text || "") + "\n" + (r4.data.text || "");
+                // Several readings (red channel, two sizes). Each reading is separated by "=====";
+                // the server keeps the 16-digit number that most readings agree on.
+                var digitRuns = [[1000, "redsharp", "11"], [1000, "redsharp", "3"], [1600, "red", "3"], [1600, "redsharp", "11"]];
+                digits = "";
+                for (var k = 0; k < digitRuns.length; k++) {
+                    scanProgress("Reading the ID number…", 74 + k * 3);
+                    await worker.setParameters({ tessedit_pageseg_mode: digitRuns[k][2] });
+                    var rk = await worker.recognize(enhance(drawScaled(loaded.im, digitRuns[k][0]), digitRuns[k][1]));
+                    digits += (rk.data.text || "") + "\n=====\n";
+                }
+                await worker.setParameters({ tessedit_pageseg_mode: "11" });
+                var r3 = await worker.recognize(enhance(big, "gray"));
+                digits += (r3.data.text || "");
             } finally {
                 await worker.terminate();
             }
