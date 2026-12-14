@@ -150,14 +150,15 @@ switch ($action) {
 
         $text   = mb_substr((string)($_POST['ocr_text'] ?? ''), 0, 20000);
         $text2  = mb_substr((string)($_POST['ocr_text2'] ?? ''), 0, 20000);
+        $text3  = mb_substr((string)($_POST['ocr_text3'] ?? ''), 0, 20000);
         $digits = mb_substr((string)($_POST['ocr_digits'] ?? ''), 0, 5000);
         $conf   = max(0, min(100, (float)($_POST['ocr_conf'] ?? 0)));
         $idDesc = idv_clean_descriptor(json_decode((string)($_POST['id_desc'] ?? 'null'), true));
 
-        $parsed = idv_parse_multi([$text, $text2], $digits, $type);
+        $parsed = idv_parse_multi([$text, $text3, $text2], $digits, $type);
         $reason = '';
 
-        if (mb_strlen(trim($text . $text2)) < 20) {
+        if (mb_strlen(trim($text . $text2 . $text3)) < 20) {
             $reason = 'The ID could not be read (almost no text found). Please upload a clearer photo.';
         } elseif ($conf < IDV_MIN_OCR_CONF) {
             $reason = 'The ID photo is blurry, too dark or has glare. Please upload a clearer photo.';

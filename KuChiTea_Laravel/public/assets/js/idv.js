@@ -341,7 +341,7 @@
                 }
             });
 
-            var text = "", text2 = "", digits = "", conf = 0;
+            var text = "", text2 = "", text3 = "", digits = "", conf = 0;
             try {
                 // Pass 1: grayscale, normal page layout
                 await worker.setParameters({ tessedit_pageseg_mode: "3", preserve_interword_spaces: "1" });
@@ -354,6 +354,12 @@
                 await worker.setParameters({ tessedit_pageseg_mode: "11" });
                 var r2 = await worker.recognize(enhance(big, "bw"));
                 text2 = r2.data.text || "";
+
+                // Pass 2b: red channel, normal layout. Fills in fields (like the date of birth) that grayscale misread.
+                scanProgress("Double-checking the text…", 66);
+                await worker.setParameters({ tessedit_pageseg_mode: "3", preserve_interword_spaces: "1" });
+                var r2b = await worker.recognize(enhance(drawScaled(loaded.im, 1600), "red"));
+                text3 = r2b.data.text || "";
                 conf = Math.max(conf, r1.data.confidence || 0, (r2.data.confidence || 0) * 0.95);
 
                 // Pass 3: digits only, so 0/O, 1/I and 5/S are not confused in the ID number
@@ -397,6 +403,7 @@
             var res = await post("scan", {
                 ocr_text: text,
                 ocr_text2: text2,
+                ocr_text3: text3,
                 ocr_digits: digits,
                 ocr_conf: conf,
                 id_desc: JSON.stringify(idDesc)

@@ -166,10 +166,15 @@ function idv_dates_in_line(string $line): array {
         }
     }
     // MAY 17, 2001
-    if (preg_match_all('#\b([A-Z]{3,9})\.?\s*(\d{1,2}),?\s*((?:19|20)\d{2})\b#', $line, $m, PREG_SET_ORDER)) {
+    if (preg_match_all('#\b([A-Z]{3,9})\.?\s*([0-9O@]{1,2}),?\s*((?:19|20)\d{2})\b#', $line, $m, PREG_SET_ORDER)) {
         foreach ($m as $x) {
             $mo = IDV_MONTHS[substr($x[1], 0, 3)] ?? 0;
-            $d = $mo ? idv_ymd((int)$x[3], $mo, (int)$x[2]) : null;
+            $day = str_replace(['O', '@'], '0', $x[2]);
+            $d = $mo ? idv_ymd((int)$x[3], $mo, (int)$day) : null;
+            // OCR often reads a leading 0 as 6 or 8 (03 -> 63 / 83): try 0 + the second digit
+            if (!$d && $mo && strlen($day) === 2 && $day[0] > '3') {
+                $d = idv_ymd((int)$x[3], $mo, (int)('0' . $day[1]));
+            }
             if ($d) $out[] = $d;
         }
     }
