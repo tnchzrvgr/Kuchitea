@@ -283,7 +283,7 @@ function idv_find_name(array $lines): string {
 // Labels that end an address block (not every word that merely looks like a label, e.g. "PHILIPPINES" inside an address).
 function idv_is_address_stop(string $line): bool {
     return (bool)preg_match(
-        '/^\s*(LICENSE\s*N|LIC\.?\s*NO|EXPIRATION|EXPIRY|AGENCY|BLOOD|EYES|WEIGHT|HEIGHT|SIGNATURE|DATE OF|PLACE OF|SEX\b|NATIONALITY|LAST NAME|FIRST NAME|GIVEN NAME|MIDDLE NAME|ID\s*N|PCN|CRN|SSS|CONDITIONS|RESTRICTIONS|DL CODES)/i',
+        '/^\s*(LICENSE\s*N|LIC\.?\s*NO|EXPIRATION|EXPIRY|AGENCY|BLOOD|EYES|WEIGHT|HEIGHT|SIGNATURE|DATE OF|PLACE OF|SEX\b|NATIONALITY|LAST NAME|FIRST NAME|GIVEN NAME|MIDDLE NAME|ID\s*N|PCN|CRN|SSS|CONDITIONS|RESTRICTIONS|DL CODES|[0-9OIL]{4}[-\s][0-9OIL]{4}[-\s][0-9OIL]{4}|[A-Z]\d{2}-\d{2}-\d{6})/i',
         $line
     );
 }
