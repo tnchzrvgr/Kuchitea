@@ -158,6 +158,8 @@ function face_login_page(string $portal, string $loginUrl, string $home): void {
         .fl-todo li { display:flex; gap:.5rem; align-items:center; color:#b9a898; font-size:.92rem; }
         .fl-todo li.cur { color:#fff; font-weight:600; }
         .fl-todo li.done { color:#7ee2a8; }
+        .fl-cancel { display:inline-flex; align-items:center; gap:.4rem; padding:.5rem 1.1rem; border:1px solid rgba(217,160,91,.45); border-radius:10px; color:var(--caramel, #d9a05b) !important; font-weight:600; text-decoration:none !important; background:transparent; transition:background .15s, border-color .15s, color .15s; }
+        .fl-cancel:hover, .fl-cancel:focus-visible { background:rgba(217,160,91,.14); border-color:var(--caramel, #d9a05b); color:#f0bd7c !important; }
     </style>
 
     <div class="container auth-wrap" style="max-width:560px">
@@ -211,7 +213,7 @@ function face_login_page(string $portal, string $loginUrl, string $home): void {
             </div>
 
             <p class="text-center mt-3 mb-0 small">
-                <a href="#" id="btnCancel">← Cancel and go back to sign in</a>
+                <a href="#" id="btnCancel" class="fl-cancel"><i class="bi bi-arrow-left"></i> Cancel and go back to sign in</a>
             </p>
         </div>
     </div>
