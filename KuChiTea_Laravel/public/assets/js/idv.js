@@ -549,7 +549,7 @@
     // Smaller faces are harder to find, so the "farther" pose uses a bigger detector size and a lower threshold.
     function detOpts() {
         var far = POSES[st.poseIdx] === "farther";
-        return new window.faceapi.TinyFaceDetectorOptions({ inputSize: far ? 512 : 320, scoreThreshold: far ? 0.35 : 0.5 });
+        return new window.faceapi.TinyFaceDetectorOptions({ inputSize: far ? 512 : 416, scoreThreshold: far ? 0.35 : 0.4 });
     }
 
     function drawBox(box, good) {
@@ -614,10 +614,10 @@
         if (!lightOk) {
             hint = lum < 55 ? "It is too dark. Move to a brighter place." : "Too much light or glare. Avoid a window behind you.";
         } else if (pose === "straight") {
-            ok = fully && ratio > 0.43 && ratio < 0.57 && size > 0.24 && size < 0.44;
+            ok = fully && ratio > 0.40 && ratio < 0.60 && size > 0.18 && size < 0.50;
             if (!fully) hint = "Keep your whole face inside the frame.";
-            else if (size <= 0.24) hint = "Move a little closer, then look straight.";
-            else if (size >= 0.44) hint = "Move a little back, then look straight.";
+            else if (size <= 0.18) hint = "Move a little closer, then look straight.";
+            else if (size >= 0.50) hint = "Move a little back, then look straight.";
         } else if (pose === "left") {
             ok = inside && ratio >= 0.62;
         } else if (pose === "right") {
@@ -641,7 +641,7 @@
         if (!ok) { st.hold = 0; return; }
 
         st.hold++;
-        if (st.hold < 5) return;     // hold the pose for a moment
+        if (st.hold < 4) return;     // hold the pose for a moment
 
         // capture this pose (face descriptor = 128 numbers)
         var full = await window.faceapi
