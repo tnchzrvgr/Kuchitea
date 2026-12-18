@@ -175,12 +175,6 @@ portal_head('My branch', 'branches.php', admin_nav($user));
 
     <div>
         <h1 class="h3 mb-0">My branch</h1>
-
-        <!-- Explains where to get the branch coordinates. -->
-        <div class="text-secondary">
-            Coordinates power the “closest branch” feature on the home page.
-            Get them from Google Maps (right-click the shop).
-        </div>
     </div>
 
     <!-- Opens the modal for editing branch information. -->
@@ -346,7 +340,9 @@ portal_head('My branch', 'branches.php', admin_nav($user));
     // the address already shown in the browser.
     var local = (h === 'localhost' || h === '127.0.0.1' || h === '::1');
     var input = document.getElementById('qrHost');
-    input.value = guess + port;
+    // Kapag naka-deploy na (hindi localhost), gamitin ang totoong address ng site
+    // (hal. kuchitea.cafe). Ang 192.168.x.x ay para lang sa local testing.
+    input.value = local ? (guess + port) : location.host;
 
     // STEP 4: Build the full link and draw the QR from it.
     function draw() {
