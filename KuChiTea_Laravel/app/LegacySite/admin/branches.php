@@ -340,13 +340,17 @@ portal_head('My branch', 'branches.php', admin_nav($user));
     // the address already shown in the browser.
     var local = (h === 'localhost' || h === '127.0.0.1' || h === '::1');
     var input = document.getElementById('qrHost');
+    // Kung naka-deploy ang site sa subfolder (hal. /kuchitea), isama ito sa link.
+    // Kinukuha mula sa address ng admin page: lahat ng nasa harap ng "/admin/".
+    var adminAt = location.pathname.indexOf('/admin/');
+    var basePath = adminAt > 0 ? location.pathname.substring(0, adminAt) : '';
     // Kapag naka-deploy na (hindi localhost), gamitin ang totoong address ng site
     // (hal. kuchitea.cafe). Ang 192.168.x.x ay para lang sa local testing.
     input.value = local ? (guess + port) : location.host;
 
     // STEP 4: Build the full link and draw the QR from it.
     function draw() {
-        var link = location.protocol + '//' + input.value.trim() + path;
+        var link = location.protocol + '//' + input.value.trim() + basePath + path;
         document.getElementById('qrLink').textContent = link;
         KCQR.draw(document.getElementById('qrCanvas'), link, 300);
     }
