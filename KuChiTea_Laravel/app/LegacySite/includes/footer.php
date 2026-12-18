@@ -21,7 +21,6 @@
     </div>
     <div class="foot-base d-flex flex-wrap justify-content-between gap-2 small text-secondary">
       <span>&copy; 2019 Ku Chí Tea. All rights reserved.</span>
-      <span><a class="text-secondary" href="<?= e(url('staff/login.php')) ?>">Staff</a> &middot; <a class="text-secondary" href="<?= e(url('admin/login.php')) ?>">Admin</a></span>
     </div>
   </div>
 </footer>

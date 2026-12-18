@@ -57,6 +57,15 @@
             </ul>
 
             <div class="d-flex gap-2 align-items-center">
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Staff login
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="<?= e(url('staff/login.php')) ?>"><i class="bi bi-person-badge me-2"></i>Staff</a></li>
+                        <li><a class="dropdown-item" href="<?= e(url('admin/login.php')) ?>"><i class="bi bi-shield-lock me-2"></i>Admin</a></li>
+                    </ul>
+                </div>
                 <a class="btn btn-primary btn-sm" href="<?= e(url('/')) ?>#branches">
                     Order now
                 </a>
