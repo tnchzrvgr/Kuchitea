@@ -325,5 +325,5 @@ $row = function (array $c, bool $own): string {
 </div>
 
 <?php
-portal_foot('<script src="' . e(url('assets/js/admin.js')) . '"></script>');
+portal_foot('<script src="' . e(legacy_asset('assets/js/admin.js')) . '"></script>');
 ?>

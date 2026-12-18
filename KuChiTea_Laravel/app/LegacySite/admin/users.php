@@ -372,7 +372,7 @@ portal_head('Branch users', 'users.php', admin_nav($user));
 </div>
 
 <?php
-portal_foot('<script src="' . e(url('assets/js/admin.js')) . '"></script><script>
+portal_foot('<script src="' . e(legacy_asset('assets/js/admin.js')) . '"></script><script>
 document.querySelector("#userModal form").addEventListener("modalfill",function(){
     var f=this;
     document.getElementById("pwBox").style.display=f.querySelector("[name=id]").value?"none":"";

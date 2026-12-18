@@ -661,5 +661,5 @@ portal_head('Menu & prices', 'products.php', admin_nav($user));
 </script>
 
 <?php
-portal_foot('<script src="' . e(url('assets/js/admin.js')) . '"></script>');
+portal_foot('<script src="' . e(legacy_asset('assets/js/admin.js')) . '"></script>');
 ?>
