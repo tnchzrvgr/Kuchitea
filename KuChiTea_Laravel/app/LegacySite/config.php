@@ -14,7 +14,7 @@ define('RECAPTCHA_DEBUG', false);
 define('FACE_LOGIN_THRESHOLD', 0.50);
 define('FACE_LOGIN_MAX_TRIES', 5);
 define('FACE_LOGIN_PENDING_TTL', 600);
-define('IDV_FACE_THRESHOLD', 0.50);
+define('IDV_FACE_THRESHOLD', 0.58);
 define('IDV_MIN_OCR_CONF', 50);
 define('IDV_MAX_SCAN_TRIES', 5);
 define('IDV_MAX_FACE_TRIES', 5);
