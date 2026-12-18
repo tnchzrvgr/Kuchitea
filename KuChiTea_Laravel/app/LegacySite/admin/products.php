@@ -32,7 +32,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $name = post('name');
         $price = (float)($_POST['price'] ?? 0);
 
-        $szList = parse_sizes(post('sizes'));
+        if (isset($_POST['price_m'])) {
+            // Built-in sizes: Medium (M) is required, Large (L) is optional.
+            // No Large price = the item has only one size, sold at the Medium price.
+            $priceM = (float)$_POST['price_m'];
+            $rawL = trim((string)($_POST['price_l'] ?? ''));
+            $priceL = $rawL === '' ? 0.0 : (float)$rawL;
+            $szList = [];
+            if ($priceL > 0) {
+                $szList = [['l' => 'M', 'p' => $priceM], ['l' => 'L', 'p' => $priceL]];
+            }
+            $price = $priceM;
+            if ($priceL > 9999) $price = 0; // fails the check below
+        } else {
+            $szList = parse_sizes(post('sizes'));
+        }
         $sizes = $szList
             ? implode(',', array_map(fn($z) => $z['l'] . '=' . $z['p'], $szList))
             : null;
@@ -488,20 +502,7 @@ portal_head('Menu & prices', 'products.php', admin_nav($user));
                     </select>
                 </div>
 
-                <div class="col-3">
-                    <label class="form-label" for="pp">Price (₱)</label>
-                    <input
-                        class="form-control"
-                        type="number"
-                        step="0.01"
-                        min="1"
-                        id="pp"
-                        name="price"
-                        required
-                    >
-                </div>
-
-                <div class="col-3">
+                <div class="col-6">
                     <label class="form-label" for="pt">Cup color</label>
                     <input
                         class="form-control form-control-color w-100"
@@ -512,18 +513,24 @@ portal_head('Menu & prices', 'products.php', admin_nav($user));
                     >
                 </div>
 
+                <!-- Used to fill the size prices when editing an item. -->
+                <input type="hidden" name="price" value="">
+                <input type="hidden" name="sizes" value="">
+
+                <div class="col-6">
+                    <label class="form-label" for="pm">Medium (M) price (₱)</label>
+                    <input class="form-control" type="number" step="0.01" min="1" max="9999" id="pm" name="price_m" required>
+                </div>
+
+                <div class="col-6">
+                    <label class="form-label" for="pl">Large (L) price (₱)</label>
+                    <input class="form-control" type="number" step="0.01" min="1" max="9999" id="pl" name="price_l">
+                </div>
+
                 <div class="col-12">
-                    <label class="form-label" for="ps">Sizes (optional)</label>
-                    <input
-                        class="form-control"
-                        id="ps"
-                        name="sizes"
-                        maxlength="120"
-                        placeholder="S=79,M=89,L=99"
-                    >
-                    <div class="form-text">
-                        Name = price, separated by commas. The price above follows
-                        the Medium size (or the first size). Leave empty if the item has one size.
+                    <div class="form-text mt-0">
+                        Sizes are built in: just type the price of each size.
+                        Leave Large empty if this item has only one size (it is then sold at the Medium price).
                     </div>
                 </div>
 
@@ -627,6 +634,22 @@ portal_head('Menu & prices', 'products.php', admin_nav($user));
         preview.src = objectUrl;
         wrap.hidden = false;
     });
+    // Fill the Medium / Large prices when an existing item is edited.
+    var prodForm = document.querySelector('#prodModal form');
+    if (prodForm) {
+        prodForm.addEventListener('modalfill', function () {
+            var m = '', l = '';
+            (prodForm.elements['sizes'].value || '').split(',').forEach(function (part) {
+                var x = part.split('=');
+                var k = (x[0] || '').trim().toUpperCase();
+                var v = (x[1] || '').trim();
+                if (k === 'M') m = v; else if (k === 'L') l = v;
+            });
+            if (m === '') m = prodForm.elements['price'].value;
+            prodForm.elements['price_m'].value = m;
+            prodForm.elements['price_l'].value = l;
+        });
+    }
     document.getElementById('prodModal')?.addEventListener('hidden.bs.modal', function () {
         input.value = '';
         wrap.hidden = true;
